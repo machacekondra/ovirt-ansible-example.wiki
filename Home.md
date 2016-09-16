@@ -44,7 +44,8 @@ $ git clone git@github.com:machacekondra/ovirt-ansible-example.git
 Examples structure may be familiar to you if you ever run any Ansible examples. The _library_ directory contains all oVirt modules, which we will be using. _inventory_ directory contains _hosts_ file, which we will be using as our static inventory file. And finally _playbooks_ directory, this directory contains our example playbooks.
 
 ## Modules documentation
-Modules documentation is rebuild with every commit to this repository and can be found [here](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/list_of_All_modules.html)
+Modules documentation is rebuild with every commit to this repository and can be found [here](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/list_of_All_modules.html). Of course once the modules will be merged to oficall Ansible repository, the documentation of modules will be hosted on Ansible documentation [site](http://docs.ansible.com/ansible/list_of_cloud_modules.html). You can follow the status
+[here](https://github.com/ansible/ansible-modules-extras/pull/2836).
 
 # oVirt Playbooks guide
 This paragraph will finally go you through the playbooks and what they does.
@@ -108,6 +109,110 @@ Second task will obtain the SSO token using _ovirt_auth_ module using varibales 
         ovirt_auth: "{{ ovirt_auth }}"
 ```
 
+Module for managing datacenters is called [_ovirt_datacenters_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_datacenters_module.html). In this task we create datacenter with name we defined in hosts inventory.
+```
+- name: Create datacenter
+  ovirt_datacenters:
+    auth: "{{ ovirt_auth }}"
+    name: "{{ datacenter }}"
+    description: mydatacenter
+    local: false
+    compatibility_version: 4.0
+    quota_mode: disabled
+```
+
+Module for managing clusters is called [_ovirt_clusters_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_clusters_module.html). In this task we create cluster with name we defined in hosts inventory.
+```
+- name: Create cluster
+  ovirt_clusters:
+    auth: "{{ ovirt_auth }}"
+    datacenter_name: "{{ datacenter }}"
+    name: "{{ cluster }}"
+    cpu_type: Intel SandyBridge Family
+    description: mycluster
+    compatibility_version: 4.0
+```
+
+Module for managing hosts is called [_ovirt_hosts_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_hosts_module.html). In this task we add host with name and address we defined in hosts inventory using public key.
+```
+- name: Add host using public key
+  ovirt_hosts:
+    auth: "{{ ovirt_auth }}"
+    public_key: true
+    cluster: "{{ cluster }}"
+    name: "{{ host }}"
+    address: "{{ host_address }}"
+```
+
+Next three task add NFS data, iso and export storages. Module for managing storage domains is called [_ovirt_storage_domains_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_storage_domains_module.html).
+```
+- name: Add data NFS storage domain
+  ovirt_storage_domains:
+    auth: "{{ ovirt_auth }}"
+    name: "{{ data_name }}"
+    host: "{{ host }}"
+    data_center: "{{ datacenter }}"
+    nfs:
+      address: 10.34.63.199
+      path: /omachace/data
+
+- name: Import export NFS storage domain
+  ovirt_storage_domains:
+    auth: "{{ ovirt_auth }}"
+    name: "{{ export_name }}"
+    host: "{{ host }}"
+    domain_function: export
+    data_center: "{{ datacenter }}"
+    nfs:
+      address: 10.34.63.199
+      path: /omachace/export
+
+- name: Create ISO NFS storage domain
+  ovirt_storage_domains:
+    auth: "{{ ovirt_auth }}"
+    name: "{{ iso_name }}"
+    host: "{{ host }}"
+    domain_function: iso
+    data_center: "{{ datacenter }}"
+    nfs:
+      address: 10.34.63.199
+      path: /omachace/iso
+```
+
+Another task will import the template from export storage domain. Module for managing templates is called [_ovirt_templates_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_templates_module.html).
+```
+- name: Import template
+  ovirt_templates:
+    auth: "{{ ovirt_auth }}"
+    name: "{{ template }}"
+    state: imported
+    export_domain: "{{ export_name }}"
+    storage_domain: "{{ data_name }}"
+    cluster: "{{ cluster }}"
+```
+
+Last task runs the virtual machine from the template we have imported. Set it as _highly available_, set _1GiB_ of memory, and run cloud init, which set the hostname to _mydomain.local_, set the _root_ password to _1234567_ and create a file _/tmp/greetings.txt_ with content _Hello, world!_. More information about [_ovirt_vms_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_vms_module.html) module can be found in documentation.
+```
+- name: Create and run VM from template
+  ovirt_vms:
+    auth: "{{ ovirt_auth }}"
+    name: "{{ vm }}"
+    template: "{{ template }}"
+    cluster: "{{ cluster }}"
+    memory: 1GiB
+    high_availability: true
+    cloud_init:
+      host_name: mydomain.local
+      custom_script: |
+        write_files:
+         - content: |
+             Hello, world!
+           path: /tmp/greeting.txt
+           permissions: '0644'
+      user_name: root
+      root_password: '1234567'
+```
+
 ### Execute the playbook
 To execute the playbook run following command from the cloned repository directory:
 ```bash
@@ -123,4 +228,6 @@ TASK [Include oVirt password] **************************************************
 ok: [localhost]
 .....
 ```
-It will ask you for the password of the vault and then execute the playbook. The output will look 
+It will ask you for the password of the vault and then execute the playbook. Now try to re-run the playbokk, and see what happens ;). Then try to append task which adds another host, and see what happens... or try to change cluster description...
+
+To clean up the environment, there is _destroy_demo_ playbook. Execute it same way as the _setup_demo_ playbook, and it will clean up your environment.
