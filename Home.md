@@ -9,7 +9,7 @@ Since oVirt Ansible modules are not yet part of the offical Ansible modules. We 
 pip install ovirt-ansible
 ``` 
 
-Once our utilitie will be part of the Ansible project, this step won't be needed. To check current status see [this](https://github.com/ansible/ansible/pull/17364) PR.
+Once our utilities will be part of the Ansible project, this step won't be needed. To check current status see [this](https://github.com/ansible/ansible/pull/17364) PR.
 
 # Environment preparation
 First we need to clone the git repository:
@@ -42,6 +42,9 @@ git clone git@github.com:machacekondra/ovirt-ansible-example.git
 ```
 
 Examples structure may be familiar to you if you ever run any Ansible examples. The _library_ directory contains all oVirt modules, which we will be using. _inventory_ directory contains _hosts_ file, which we will be using as our static inventory file. And finally _playbooks_ directory, this directory contains our example playbooks.
+
+## Modules documentation
+Modules documentation is rebuild with every commit to this repository and can be found [here](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/list_of_All_modules.html)
 
 # oVirt Playbooks guide
 This paragraph will finally go you through the playbooks and what they does.
