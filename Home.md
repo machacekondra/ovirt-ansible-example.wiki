@@ -70,8 +70,18 @@ _ovirt_ section is the name of the group the hosts that will be used to execute 
 localhost ansible_connection=local ansible_user=root
 
 [ovirt:vars]
+username=admin@internal
 url=https://ondra.local/ovirt-engine/api
 ca_file=/etc/pki/ovirt-engine/ca.pem
+datacenter=mydatacenter
+cluster=mycluster
+host=myhost
+host_address=10.34.60.215
+data_name=data
+export_name=export
+iso_name=iso
+template=rhel7
+vm=rhel7
 ```
 
 ## Playbook _setup_demo.yml_
@@ -110,7 +120,7 @@ Second task will obtain the SSO token using _ovirt_auth_ module using varibales 
 ```
 
 Module for managing datacenters is called [_ovirt_datacenters_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_datacenters_module.html). In this task we create datacenter with name we defined in hosts inventory.
-```
+```yaml
 - name: Create datacenter
   ovirt_datacenters:
     auth: "{{ ovirt_auth }}"
@@ -122,7 +132,7 @@ Module for managing datacenters is called [_ovirt_datacenters_](http://ovirt-ans
 ```
 
 Module for managing clusters is called [_ovirt_clusters_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_clusters_module.html). In this task we create cluster with name we defined in hosts inventory.
-```
+```yaml
 - name: Create cluster
   ovirt_clusters:
     auth: "{{ ovirt_auth }}"
@@ -134,7 +144,7 @@ Module for managing clusters is called [_ovirt_clusters_](http://ovirt-ansible-m
 ```
 
 Module for managing hosts is called [_ovirt_hosts_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_hosts_module.html). In this task we add host with name and address we defined in hosts inventory using public key.
-```
+```yaml
 - name: Add host using public key
   ovirt_hosts:
     auth: "{{ ovirt_auth }}"
@@ -145,7 +155,7 @@ Module for managing hosts is called [_ovirt_hosts_](http://ovirt-ansible-modules
 ```
 
 Next three task add NFS data, iso and export storages. Module for managing storage domains is called [_ovirt_storage_domains_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_storage_domains_module.html).
-```
+```yaml
 - name: Add data NFS storage domain
   ovirt_storage_domains:
     auth: "{{ ovirt_auth }}"
@@ -180,7 +190,7 @@ Next three task add NFS data, iso and export storages. Module for managing stora
 ```
 
 Another task will import the template from export storage domain. Module for managing templates is called [_ovirt_templates_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_templates_module.html).
-```
+```yaml
 - name: Import template
   ovirt_templates:
     auth: "{{ ovirt_auth }}"
@@ -192,7 +202,7 @@ Another task will import the template from export storage domain. Module for man
 ```
 
 Last task runs the virtual machine from the template we have imported. Set it as _highly available_, set _1GiB_ of memory, and run cloud init, which set the hostname to _mydomain.local_, set the _root_ password to _1234567_ and create a file _/tmp/greetings.txt_ with content _Hello, world!_. More information about [_ovirt_vms_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_vms_module.html) module can be found in documentation.
-```
+```yaml
 - name: Create and run VM from template
   ovirt_vms:
     auth: "{{ ovirt_auth }}"
