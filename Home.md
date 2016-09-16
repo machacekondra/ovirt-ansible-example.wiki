@@ -2,11 +2,11 @@ Welcome to the ovirt-ansible-example wiki!
 
 This wiki will will go through playbooks created in this repository and explain how to setup environment.
 
-# Requirments
+# Requirements
 Since oVirt Ansible modules are not yet part of the offical Ansible modules. We host them in this repository in _library_ directory. These modules needs some helper utilities, which will be part of the Ansible as well in near future, but for now, we need to use these helper utilities from external upstream library called [ovirt-ansible](https://pypi.python.org/pypi/ovirt-ansible). So before using the modules please install this library as follows:
 
 ```bash
-pip install ovirt-ansible
+$ pip install ovirt-ansible
 ``` 
 
 Once our utilities will be part of the Ansible project, this step won't be needed. To check current status see [this](https://github.com/ansible/ansible/pull/17364) PR.
@@ -14,7 +14,7 @@ Once our utilities will be part of the Ansible project, this step won't be neede
 # Environment preparation
 First we need to clone the git repository:
 ```bash
-git clone git@github.com:machacekondra/ovirt-ansible-example.git
+$ git clone git@github.com:machacekondra/ovirt-ansible-example.git
 ```
 
 ## Examples structure
@@ -52,13 +52,26 @@ This paragraph will finally go you through the playbooks and what they does.
 ## Create vault with oVirt password
 First we need to create vault with oVirt user password, so we don't use this password in plaintext. There is tool which make it easy for your, just enter this command:
 ```bash
-ansible-vault create  ovirt_password.yml
+$ ansible-vault create  ovirt_password.yml
 ```
 This will fire up your editor. Create there _password_ variable with password of your _admin@internal_ user:
 ```yaml
 password: MySuperPasswordOfAdminAtInternal
 ```
 Next it will ask your for a vault password and then it creates _ovirt_password.yml_ file, with your vault.
+
+## Modify _inventory/hosts_
+Now you need to modify _inventory/hosts_ file, to reflect your needs.
+
+_ovirt_ section is the name of the group the hosts that will be used to execute the playbook. In my case I use local machine. _ovirt:vars_ section defines variable used in the playbook, you have to mainly change the _URL_ to URL of your oVirt.
+```
+[ovirt]
+localhost ansible_connection=local ansible_user=root
+
+[ovirt:vars]
+url=https://ondra.local/ovirt-engine/api
+ca_file=/etc/pki/ovirt-engine/ca.pem
+```
 
 ## Playbook _setup_demo.yml_
 This playbook contains tasks which will setup the oVirt environment, assuming that you have already your oVirt installed.
@@ -77,7 +90,7 @@ First task will include our password of the oVirt API user and stores it in _pas
   include_vars: ovirt_password.yml
 ```
 
-Second task will obtain the SSO token using _ovirt_auth_ module using varibales which we degined in _inventory/hosts__ file. The SSO token will be revoked at the always at the end, even if some playbook will fail. As we are using Ansible _block_ feature. The _ovirt_auth_ module will create an _ovirt_auth_ fact, which contain the SSO token, which we will be using later on in all modules.
+Second task will obtain the SSO token using _ovirt_auth_ module using varibales which we degined in _inventory/hosts__ file. The SSO token will be revoked at the always at the end, even if some playbook will fail. As we are using Ansible _block_ feature. The _ovirt_auth_ module will create an _ovirt_auth_ fact, which contain the SSO token, which we will be using later on in all modules. See [_ovirt_auth_](http://ovirt-ansible-modules.readthedocs.io/en/latest/_modules/ovirt_auth_module.html) module documentation for more information.
 ```yaml
 - block
     - name: Obtain SSO token
@@ -96,7 +109,18 @@ Second task will obtain the SSO token using _ovirt_auth_ module using varibales 
 ```
 
 ### Execute the playbook
-To execute the playbook run following command from the clonned repository directory:
+To execute the playbook run following command from the cloned repository directory:
 ```bash
-ansible-playbook -i inventory/hosts playbooks/setup_demo.yml --ask-vault-pass
+$ ansible-playbook -i inventory/hosts playbooks/setup_demo.yml --ask-vault-pass
+Vault password: 
+
+PLAY [Setup oVirt environment] *************************************************
+
+TASK [setup] *******************************************************************
+ok: [localhost]
+
+TASK [Include oVirt password] **************************************************
+ok: [localhost]
+.....
 ```
+It will ask you for the password of the vault and then execute the playbook. The output will look 
